@@ -10,7 +10,13 @@ let server;
 before(async () => {
   server = spawn(process.execPath, ['server.js'], {
     cwd: process.cwd(),
-    env: { ...process.env, PORT: '5124', CORS_ORIGIN: '*' },
+    env: {
+      ...process.env,
+      PORT: '5124',
+      CORS_ORIGIN: '*',
+      GEMINI_API_KEY: '',
+      GEMINI_MODEL: '',
+    },
     stdio: 'ignore',
   });
 
@@ -173,13 +179,15 @@ test('POST /api/ai/enhance rejects empty text', async () => {
   assert.match((await response.json()).message, /Text is required/i);
 });
 
-test('POST /api/ai/enhance handles missing GEMINI_API_KEY gracefully', async () => {
+test('POST /api/ai/enhance falls back locally without GEMINI_API_KEY', async () => {
   const response = await fetch(`${baseUrl}/api/ai/enhance`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text: 'Hello test for AI', mode: 'summarize' }),
   });
-  // Since GEMINI_API_KEY is not configured in test env, it should return 503 with helpful message
-  assert.equal(response.status, 503);
-  assert.match((await response.json()).message, /GEMINI_API_KEY/i);
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.success, true);
+  assert.equal(typeof data.enhancedText, 'string');
+  assert.ok(data.enhancedText.length > 0);
 });

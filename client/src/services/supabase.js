@@ -87,6 +87,25 @@ export async function saveCloudHistory(userId, { text, language, voice, audioUrl
   return data;
 }
 
+export async function removeCloudHistory(userId, historyId) {
+  if (!supabase || !userId || !historyId) return;
+  const { error } = await supabase
+    .from('speech_history')
+    .delete()
+    .eq('user_id', userId)
+    .eq('id', historyId);
+  if (error) throw error;
+}
+
+export async function clearCloudHistory(userId) {
+  if (!supabase || !userId) return;
+  const { error } = await supabase
+    .from('speech_history')
+    .delete()
+    .eq('user_id', userId);
+  if (error) throw error;
+}
+
 export async function fetchCloudFavorites(userId) {
   if (!supabase || !userId) return [];
   const { data, error } = await supabase
@@ -116,6 +135,15 @@ export async function removeCloudFavorite(userId, text) {
     .delete()
     .eq('user_id', userId)
     .eq('text', text);
+  if (error) throw error;
+}
+
+export async function clearCloudFavorites(userId) {
+  if (!supabase || !userId) return;
+  const { error } = await supabase
+    .from('favorites')
+    .delete()
+    .eq('user_id', userId);
   if (error) throw error;
 }
 

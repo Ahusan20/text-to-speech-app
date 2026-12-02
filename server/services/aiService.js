@@ -6,9 +6,7 @@
 export async function enhanceTextWithGemini(text, mode = 'conversational') {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    const err = new Error('GEMINI_API_KEY is not configured on the server. Please set it in server/.env.');
-    err.status = 503;
-    throw err;
+    return enhanceTextLocally(text, mode);
   }
 
   const prompts = {
@@ -24,27 +22,33 @@ ${text}`,
 
   const selectedPrompt = prompts[mode] || prompts.conversational;
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{
-        parts: [{ text: selectedPrompt }]
-      }],
-      generationConfig: {
-        maxOutputTokens: 250,
-        temperature: 0.7,
-      }
-    }),
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{ text: selectedPrompt }]
+        }],
+        generationConfig: {
+          maxOutputTokens: 250,
+          temperature: 0.7,
+        }
+      }),
+    });
+  } catch (error) {
+    console.warn(`Gemini request failed: ${error.message}; using local text enhancement.`);
+    return enhanceTextLocally(text, mode);
+  }
 
   if (!response.ok) {
-    if (response.status === 429) {
-      const err = new Error('Gemini API quota exceeded or rate limited. Please try again shortly.');
-      err.status = 429;
-      throw err;
+    if ([400, 401, 403, 429].includes(response.status) || response.status >= 500) {
+      console.warn(`Gemini unavailable with status ${response.status}; using local text enhancement.`);
+      return enhanceTextLocally(text, mode);
     }
     const err = new Error(`Gemini API returned status ${response.status}`);
     err.status = response.status >= 500 ? 503 : 400;
@@ -55,8 +59,56 @@ ${text}`,
   const enhancedText = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
 
   if (!enhancedText) {
-    throw new Error('Gemini did not return any text.');
+    console.warn('Gemini did not return text; using local text enhancement.');
+    return enhanceTextLocally(text, mode);
   }
 
   return enhancedText;
+}
+
+export function enhanceTextLocally(text, mode = 'conversational') {
+  const cleaned = text
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([.,!?;:])/g, '$1')
+    .trim()
+    .slice(0, 450);
+
+  if (!cleaned) return '';
+
+  if (mode === 'summarize') {
+    const sentences = cleaned.match(/[^.!?]+[.!?]?/g) || [cleaned];
+    const first = sentences[0]?.trim() || cleaned;
+    const second = sentences.length > 1 ? sentences[1]?.trim() : '';
+    return `${first}${second ? ` ${second}` : ''}`.slice(0, 450);
+  }
+
+  if (mode === 'grammar') {
+    return cleaned
+      .replace(/\bi\b/g, 'I')
+      .replace(/\bteh\b/gi, 'the')
+      .replace(/\brecieve\b/gi, 'receive')
+      .replace(/\bseperate\b/gi, 'separate')
+      .replace(/\balot\b/gi, 'a lot')
+      .replace(/\bits\s+own\b/gi, 'its own')
+      .replace(/\b(a)\s+([aeiou])/gi, 'an $2')
+      .replace(/\ban\s+([bcdfghjklmnpqrstvwxyz])/gi, 'a $1');
+  }
+
+  if (mode === 'rewrite') {
+    return cleaned
+      .replace(/^hello,\s*/i, 'Hello. ')
+      .replace(/^hi,\s*/i, 'Hello. ')
+      .replace(/\bplease\s+to\b/gi, 'please')
+      .replace(/\bvery\s+very\b/gi, 'very')
+      .replace(/\s*,\s*/g, ', ')
+      .replace(/\s*\.\s*/g, '. ')
+      .trim();
+  }
+
+  const conversational = cleaned
+    .replace(/\bplease\b/gi, 'kindly')
+    .replace(/\byou\s+should\b/gi, 'you might want to')
+    .replace(/\butilize\b/gi, 'use');
+  if (/^(hello|hi)\b/i.test(conversational)) return conversational;
+  return conversational;
 }

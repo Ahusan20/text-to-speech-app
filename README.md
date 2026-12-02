@@ -9,15 +9,27 @@ A full-stack React and Express text-to-speech application.
 - Text validation and API error handling
 - Browser audio playback, seeking, volume, and download
 - Free browser speech mode, local history, and favorites
+- Dedicated Studio, searchable History, Favorites, and Settings views
+- System-matched theme by default, with persistent light/dark overrides
+- Custom Vox Studio waveform-V brand icon and favicon
 - TXT, DOCX, and PDF import
 - Speech rate, pitch, and volume controls in browser mode
-- ElevenLabs, Windows SAPI, and Google TTS provider options
+- Free Windows SAPI and Google TTS providers, with optional ElevenLabs fallback
 - Optional Gemini enhancement: summarize, fix grammar, conversational, and rewrite
+- Local AI enhancement fallback remains available when Gemini is missing, unavailable, or quota-limited
+- Automatic browser-speech fallback when server speech providers are unavailable
 - Optional Supabase authentication, history/favorites sync, and durable audio storage
 - Daily usage limits and server/client analytics, with protected admin reporting
 - Rate limiting and temporary audio-file cleanup
 
 ## Setup
+
+### Prerequisites
+
+- Node.js 20.19+ or 22.12+
+- npm
+- Git
+- Windows Speech SAPI is optional and is available only for local Windows development
 
 ### Frontend
 
@@ -52,22 +64,50 @@ cloud backend for downloadable server audio.
 
 ## Environment
 
-Copy `.env.example` to `.env` for optional ElevenLabs configuration:
+Copy `.env.example` to `.env`. ElevenLabs is optional; free providers are preferred:
 
 ```text
 TTS_API_KEY=your_elevenlabs_api_key
 ELEVENLABS_VOICE_ID=your_voice_id
 ELEVENLABS_MODEL_ID=eleven_multilingual_v2
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.8-flash
 PORT=5000
 CORS_ORIGIN=http://localhost:5173
 DAILY_TTS_LIMIT=10
 ADMIN_API_KEY=generate-a-long-random-secret
 ```
 
-Without an ElevenLabs key, the server uses Windows Speech SAPI when a compatible
-voice is installed, then falls back to Google TTS. The Google fallback requires an
-internet connection. Gemini and Supabase are optional and require their own
+The server uses Windows Speech SAPI on Windows when available, then falls back to
+keyless Google TTS. ElevenLabs is used only if a paid key is configured and the
+free providers fail. Gemini and Supabase are optional and require their own
 configuration before those cloud features are available.
+
+When Gemini is missing or exhausted, the AI controls use a built-in local text
+enhancement fallback. When a backend TTS provider or network request fails in a
+browser with Web Speech support, the UI automatically switches to free browser
+speech. Supabase authentication and cloud storage also remain optional; local
+history and favorites continue to work without Supabase.
+
+### Backend environment variables
+
+| Variable | Required | Purpose |
+|---|---:|---|
+| `PORT` | No | Local Express server port; defaults to `5000` |
+| `CORS_ORIGIN` | Recommended | Allowed frontend origin |
+| `DAILY_TTS_LIMIT` | No | Per-day TTS request limit; defaults to `10` |
+| `ADMIN_API_KEY` | For analytics | Secret required by the `X-Admin-Key` header |
+| `TTS_API_KEY` | No | Optional ElevenLabs API key |
+| `ELEVENLABS_VOICE_ID` | No | Optional ElevenLabs voice override |
+| `ELEVENLABS_MODEL_ID` | No | ElevenLabs model; defaults to `eleven_multilingual_v2` |
+| `GEMINI_API_KEY` | No | Enables AI text enhancement |
+| `GEMINI_MODEL` | No | Gemini model; defaults to `gemini-3.8-flash` |
+| `SUPABASE_URL` | No | Supabase project URL for server-side storage |
+| `SUPABASE_SERVICE_ROLE_KEY` | No | Legacy server-only Supabase service role key |
+| `SUPABASE_SECRET_KEY` | No | New server-only Supabase secret key |
+| `SUPABASE_STORAGE_BUCKET` | No | Audio storage bucket; defaults to `speech-audio` |
+
+Never put a backend key or service-role credential in a `VITE_` variable.
 
 ### Optional cloud configuration
 
@@ -80,7 +120,7 @@ configuration before those cloud features are available.
 - The GitHub Pages workflow reads these values from the repository's Actions
   variables with the same names. The public demo uses browser speech; speech history
   remains local there, while signed-in users can sync favorites.
-- Keep `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `TTS_API_KEY` on the
+- Keep `GEMINI_API_KEY`, `GEMINI_MODEL`, `SUPABASE_SERVICE_ROLE_KEY`, and `TTS_API_KEY` on the
   backend. Never put these secrets in a `VITE_` variable.
 - To enable Supabase Auth/history/favorites, run [`supabase/schema.sql`](./supabase/schema.sql)
   in the Supabase SQL Editor. See [DEPLOYMENT.md](./DEPLOYMENT.md) for the full setup.
@@ -129,7 +169,8 @@ Request:
 ```
 
 Supported modes are `summarize`, `grammar`, `conversational`, and `rewrite`.
-The server returns HTTP 503 when `GEMINI_API_KEY` is not configured.
+The server returns HTTP 503 when `GEMINI_API_KEY` is not configured. The default
+model is `gemini-3.8-flash` and can be overridden with `GEMINI_MODEL`.
 
 Response:
 
@@ -159,6 +200,21 @@ The TTS endpoint requires JSON and accepts `text`, `language`, and `voice`.
 The AI endpoint requires JSON and accepts `text` and one of `summarize`, `grammar`,
 `conversational`, or `rewrite`. HTTP 503 is returned when Gemini is not configured.
 
+### HTTP status codes
+
+| Status | Meaning |
+|---:|---|
+| `200` | Request completed successfully |
+| `400` | Invalid JSON or invalid request data |
+| `401` | Missing or invalid authentication where authentication is required |
+| `403` | Authenticated but not authorized |
+| `404` | Route or audio resource was not found |
+| `413` | Request body is larger than the server limit |
+| `415` | Content-Type is not `application/json` |
+| `429` | Daily TTS limit or request rate limit exceeded |
+| `500` | Unexpected server error |
+| `503` | Optional external service or provider is unavailable or unconfigured |
+
 ## Final Project Deliverables
 
 The submission package is documented in [docs/FINAL_DELIVERABLES.md](./docs/FINAL_DELIVERABLES.md).
@@ -168,10 +224,11 @@ The submission package is documented in [docs/FINAL_DELIVERABLES.md](./docs/FINA
 | Source code | [Repository](https://github.com/Ahusan20/text-to-speech-app) |
 | Database schema | [supabase/schema.sql](./supabase/schema.sql) |
 | API documentation | This README and [Postman collection](./postman_collection.json) |
-| UI screenshots | [docs/ui-desktop.png](./docs/ui-desktop.png), [docs/ui-mobile.png](./docs/ui-mobile.png), [docs/ui-generated.png](./docs/ui-generated.png) |
+| UI screenshots | [docs/ui-desktop.png](./docs/ui-desktop.png), [docs/ui-generated.png](./docs/ui-generated.png), [docs/ui-dark-theme.png](./docs/ui-dark-theme.png), [docs/ui-browser-speech.png](./docs/ui-browser-speech.png) |
 | Deployment documentation | [DEPLOYMENT.md](./DEPLOYMENT.md) |
-| Project presentation | [docs/project-presentation.pptx](./docs/project-presentation.pptx) |
-| Project demonstration | [docs/project-demonstration.mp4](./docs/project-demonstration.mp4) |
+| Project presentation | [docs/Vox-Studio.pptx](./docs/Vox-Studio.pptx) |
+| Presentation video | [docs/Vox Studio AI Powered Text To Speech presentation.mp4](./docs/Vox%20Studio%20AI%20Powered%20Text%20To%20Speech%20presentation.mp4) |
+| Project demonstration | [docs/project-demonstration.webm](./docs/project-demonstration.webm) |
 
 ### Deployment URLs
 
@@ -190,7 +247,7 @@ deployment connects to the backend API and optional Supabase configuration.
 - Voice discovery and language/voice validation
 - Browser playback, seek, volume, and download when a provider supplies downloadable audio
 - TXT, PDF, and DOCX text extraction
-- ElevenLabs, Windows SAPI, Google TTS, and browser Web Speech fallbacks
+- Windows SAPI and keyless Google TTS with browser Web Speech; ElevenLabs is optional
 - Optional Gemini text enhancement
 - Optional Supabase authentication, history, favorites, and audio storage
 - 10-generation-per-day usage limit, configurable with `DAILY_TTS_LIMIT`
@@ -210,6 +267,31 @@ npm.cmd run lint
 cd ..\server
 npm.cmd test
 ```
+
+Current verification: frontend tests pass 4/4, backend tests pass 21/21, and the
+production frontend build and lint complete successfully.
+
+Test coverage includes:
+
+- Frontend: TXT import, unsupported document formats, and audio MIME/filename handling
+- Backend: health and voice discovery, TTS validation, daily limits, Gemini modes,
+  Windows SAPI selection, Supabase storage, and inline/serverless audio fallback
+
+## Troubleshooting
+
+- **Frontend cannot reach the backend:** set `VITE_API_BASE_URL` to the deployed API
+  origin, or leave it empty so the local Vite proxy is used.
+- **CORS error:** set the backend `CORS_ORIGIN` to the exact frontend origin, without
+  a trailing slash.
+- **AI controls are disabled:** configure `GEMINI_API_KEY` on the backend.
+- **Sign-in or cloud favorites do not work:** configure the public Supabase URL and
+  anon key in the frontend and run `supabase/schema.sql`.
+- **Audio storage uploads fail:** add `SUPABASE_URL` and a valid server-side storage
+  key to the backend. The application will fall back to inline audio when storage is
+  unavailable.
+- **Port conflict:** stop the process using port `5000`, or change `PORT`.
+- **Windows SAPI is unavailable on a hosted server:** hosted deployments use cloud
+  keyless Google TTS or the optional ElevenLabs fallback.
 ## Project Structure
 
 ```text
@@ -218,37 +300,52 @@ text-to-speech/
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── AudioPlayer.jsx
+│   │   │   ├── AuthModal.jsx
 │   │   │   ├── DownloadButton.jsx
 │   │   │   ├── ErrorMessage.jsx
 │   │   │   ├── GenerateButton.jsx
+│   │   │   ├── LibraryPage.jsx
 │   │   │   ├── LanguageSelector.jsx
+│   │   │   ├── SettingsPage.jsx
 │   │   │   ├── TextInput.jsx
+│   │   │   ├── UsageDashboard.jsx
 │   │   │   └── VoiceSelector.jsx
 │   │   ├── pages/
 │   │   │   └── Home.jsx
 │   │   ├── services/
 │   │   │   └── api.js
+│   │   ├── utils/
+│   │   │   ├── audioFormat.js
+│   │   │   └── documentParser.js
 │   │   ├── App.css
 │   │   ├── App.jsx
 │   │   └── main.jsx
+│   ├── tests/
 │   └── package.json
 ├── server/
 │   ├── controllers/
 │   │   └── ttsController.js
+│   │   └── aiController.js
 │   ├── routes/
 │   │   └── ttsRoutes.js
 │   ├── services/
+│   │   ├── aiService.js
+│   │   ├── storageService.js
 │   │   └── ttsService.js
 │   ├── middleware/
 │   │   ├── rateLimiter.js
 │   │   └── validator.js
 │   ├── utils/
 │   │   └── constants.js
+│   ├── tests/
 │   ├── server.js
 │   └── package.json
 ├── .env.example
 ├── .gitignore
 ├── postman_collection.json
+├── DEPLOYMENT.md
+├── supabase/
+├── docs/
 └── README.md
 ```
 

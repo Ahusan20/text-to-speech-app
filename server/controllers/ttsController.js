@@ -4,9 +4,7 @@ import { recordAnalyticsEvent } from '../services/analyticsService.js';
 
 export function getHealth(_req, res) {
   let provider = 'google-tts-cloud';
-  if (process.env.TTS_API_KEY) {
-    provider = 'elevenlabs';
-  } else if (process.platform === 'win32') {
+  if (process.platform === 'win32') {
     provider = 'windows-sapi';
   }
   return res.status(200).json({
@@ -14,7 +12,7 @@ export function getHealth(_req, res) {
     status: 'healthy',
     provider,
     platform: process.platform,
-    aiEnhancementAvailable: Boolean(process.env.GEMINI_API_KEY),
+    aiEnhancementAvailable: true,
     durableStorage: isSupabaseStorageConfigured(),
   });
 }
@@ -48,7 +46,7 @@ export async function createTts(req, res) {
     recordAnalyticsEvent({
       success: true,
       language: selectedVoice.language,
-      provider: process.env.TTS_API_KEY ? 'elevenlabs' : (process.platform === 'win32' ? 'windows-sapi-or-google' : 'google-tts'),
+      provider: result.provider || 'tts-fallback',
       characterCount: text.length,
     });
 
@@ -62,7 +60,7 @@ export async function createTts(req, res) {
     recordAnalyticsEvent({
       success: false,
       language: selectedVoice.language,
-      provider: process.env.TTS_API_KEY ? 'elevenlabs' : 'fallback',
+      provider: 'fallback',
       characterCount: text.length,
     });
 

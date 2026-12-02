@@ -41,26 +41,24 @@ test('Gemini enhancement sends each supported mode and returns generated text', 
   }
 });
 
-test('Gemini enhancement reports missing server credentials', async () => {
+test('Gemini enhancement falls back locally when server credentials are missing', async () => {
   delete process.env.GEMINI_API_KEY;
   try {
-    await assert.rejects(
-      () => enhanceTextWithGemini('sample text'),
-      (error) => error.status === 503 && /GEMINI_API_KEY/.test(error.message),
-    );
+    const result = await enhanceTextWithGemini('sample text.', 'rewrite');
+    assert.equal(typeof result, 'string');
+    assert.ok(result.length > 0);
   } finally {
     restoreEnvironment();
   }
 });
 
-test('Gemini rate limits are surfaced with HTTP 429 status', async () => {
+test('Gemini rate limits fall back to local enhancement', async () => {
   process.env.GEMINI_API_KEY = 'test-key';
   globalThis.fetch = async () => new Response('{}', { status: 429 });
   try {
-    await assert.rejects(
-      () => enhanceTextWithGemini('sample text'),
-      (error) => error.status === 429 && /rate limited/i.test(error.message),
-    );
+    const result = await enhanceTextWithGemini('sample text.', 'grammar');
+    assert.equal(typeof result, 'string');
+    assert.ok(result.length > 0);
   } finally {
     restoreEnvironment();
   }

@@ -6,6 +6,7 @@ import ttsRoutes from './routes/ttsRoutes.js';
 import { apiLimiter } from './middleware/rateLimiter.js';
 import { audioDirectory, cleanupExpiredAudio } from './services/ttsService.js';
 
+dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
 
 const app = express();

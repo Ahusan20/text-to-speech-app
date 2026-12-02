@@ -80,23 +80,29 @@ export async function storeAudioBuffer(buffer, mimeType, extension = 'mp3') {
 }
 
 export async function generateSpeech(text, selectedVoice, speed = 1) {
-  // 1. ElevenLabs if API key configured
-  if (process.env.TTS_API_KEY) {
-    return generateWithElevenLabs(text, selectedVoice);
-  }
-
-  // 2. Windows SAPI if on Windows and requested
+  // 1. Windows SAPI is the preferred free offline provider on Windows.
   if (process.platform === 'win32' && selectedVoice.id.startsWith('sapi-')) {
     try {
       return await generateWithWindowsSapi(text, selectedVoice, speed);
     } catch (err) {
-      if (err.code !== 'VOICE_UNAVAILABLE') throw err;
-      // If voice is unavailable on Windows, fall through to universal Google TTS
+      console.warn('Windows SAPI unavailable; trying the free Google TTS fallback:', err.message);
     }
   }
 
-  // 3. Universal cloud / Linux TTS fallback (runs on Linux, Render, Windows without API keys)
-  return generateWithGoogleTts(text, selectedVoice, speed);
+  // 2. Google TTS is a free, keyless cloud fallback.
+  try {
+    return await generateWithGoogleTts(text, selectedVoice, speed);
+  } catch (googleError) {
+    // 3. ElevenLabs is optional and paid; use it only if every free provider fails.
+    if (process.env.TTS_API_KEY) {
+      try {
+        return await generateWithElevenLabs(text, selectedVoice);
+      } catch (elevenLabsError) {
+        throw elevenLabsError;
+      }
+    }
+    throw googleError;
+  }
 }
 
 export async function generateWithGoogleTts(text, selectedVoice, speed = 1) {
@@ -109,7 +115,8 @@ export async function generateWithGoogleTts(text, selectedVoice, speed = 1) {
   });
 
   const buffer = Buffer.from(base64, 'base64');
-  return storeAudioBuffer(buffer, 'audio/mpeg', 'mp3');
+  const result = await storeAudioBuffer(buffer, 'audio/mpeg', 'mp3');
+  return { ...result, provider: 'google-tts' };
 }
 
 export async function generateWithElevenLabs(text, selectedVoice) {
@@ -147,7 +154,8 @@ export async function generateWithElevenLabs(text, selectedVoice) {
   }
 
   const buffer = Buffer.from(await response.arrayBuffer());
-  return storeAudioBuffer(buffer, 'audio/mpeg', 'mp3');
+  const result = await storeAudioBuffer(buffer, 'audio/mpeg', 'mp3');
+  return { ...result, provider: 'elevenlabs' };
 }
 
 export async function generateWithWindowsSapi(text, selectedVoice, speed = 1) {
@@ -195,7 +203,7 @@ $synth.Dispose()
     );
   });
 
-  return { audioUrl: `/audio/${filename}`, format: 'audio/wav', storage: 'local' };
+  return { audioUrl: `/audio/${filename}`, format: 'audio/wav', storage: 'local', provider: 'windows-sapi' };
 }
 
 export function buildSapiVoiceSelectionScript(selectedVoice) {

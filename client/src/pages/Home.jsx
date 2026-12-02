@@ -1,6 +1,21 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { History, LogIn, LogOut, Sparkles, Upload, User, Waves } from 'lucide-react';
+import {
+  AudioLines,
+  Clock3,
+  Heart,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Moon,
+  Settings as SettingsIcon,
+  Sparkles,
+  Upload,
+  User,
+  Sun,
+} from 'lucide-react';
 import TextInput from '../components/TextInput.jsx';
+import LibraryPage from '../components/LibraryPage.jsx';
+import SettingsPage from '../components/SettingsPage.jsx';
 import LanguageSelector from '../components/LanguageSelector.jsx';
 import VoiceSelector from '../components/VoiceSelector.jsx';
 import GenerateButton from '../components/GenerateButton.jsx';
@@ -20,9 +35,12 @@ import {
   signOutUser,
   fetchCloudHistory,
   saveCloudHistory,
+  removeCloudHistory,
+  clearCloudHistory,
   fetchCloudFavorites,
   addCloudFavorite,
   removeCloudFavorite,
+  clearCloudFavorites,
   isSupabaseConfigured,
   recordUsageEvent,
   fetchMyUsage,
@@ -38,9 +56,28 @@ const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
 const isGitHubPages = hostname.endsWith('github.io');
 const hasBackend = !isGitHubPages && (isLocalHost || hasConfiguredApi);
 
+function getSavedSettings() {
+  try {
+    return JSON.parse(localStorage.getItem('vox-settings') || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function getSystemTheme() {
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 export default function Home() {
+  const [activePage, setActivePage] = useState('studio');
+  const [themeMode, setThemeMode] = useState(() => {
+    const savedMode = getSavedSettings().themeMode;
+    return ['system', 'light', 'dark'].includes(savedMode) ? savedMode : 'system';
+  });
+  const [systemTheme, setSystemTheme] = useState(getSystemTheme);
+  const theme = themeMode === 'system' ? systemTheme : themeMode;
   const [text, setText] = useState('Hello! Welcome to the Text-to-Speech App.');
-  const [language, setLanguage] = useState('en-US');
+  const [language, setLanguage] = useState(() => getSavedSettings().language || 'en-US');
   const [voices, setVoices] = useState([]);
   const [voice, setVoice] = useState('');
   const [audioUrl, setAudioUrl] = useState('');
@@ -49,9 +86,10 @@ export default function Home() {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiAvailable, setAiAvailable] = useState(false);
   const [error, setError] = useState('');
-  const [browserMode, setBrowserMode] = useState(() => (
-    isGitHubPages || (!isLocalHost && !hasConfiguredApi)
-  ));
+  const [browserMode, setBrowserMode] = useState(() => {
+    const savedMode = getSavedSettings().browserMode;
+    return isGitHubPages || (savedMode ?? (!isLocalHost && !hasConfiguredApi));
+  });
   const [user, setUser] = useState(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [history, setHistory] = useState(() => {
@@ -81,6 +119,17 @@ export default function Home() {
   });
   const DAILY_LIMIT = 10;
   const favorite = favorites.includes(text);
+
+  useEffect(() => {
+    localStorage.setItem('vox-settings', JSON.stringify({ language, browserMode, themeMode }));
+  }, [language, browserMode, themeMode]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const updateSystemTheme = (event) => setSystemTheme(event.matches ? 'dark' : 'light');
+    mediaQuery.addEventListener('change', updateSystemTheme);
+    return () => mediaQuery.removeEventListener('change', updateSystemTheme);
+  }, []);
 
   function toggleFavorite() {
     const nextFavorite = !favorite;
@@ -234,7 +283,14 @@ export default function Home() {
       setHistory(nextHistory);
       localStorage.setItem('vox-history', JSON.stringify(nextHistory));
     } catch (requestError) {
-      setError(requestError.message || 'Failed to generate speech.');
+      if ('speechSynthesis' in window) {
+        setBrowserMode(true);
+        setAudioUrl('browser-speech');
+        setAudioFormat('');
+        setError('Server speech was unavailable, so Vox Studio switched to free browser speech.');
+      } else {
+        setError(requestError.message || 'Failed to generate speech.');
+      }
       if (user) {
         recordUsageEvent(user.id, {
           eventType: 'tts',
@@ -300,6 +356,10 @@ export default function Home() {
     if (audioUrl && audioUrl !== 'browser-speech') {
       return audioUrl;
     }
+    if (browserMode || isGitHubPages) {
+      setError('Browser speech is played directly and cannot be exported as an audio file without a server provider.');
+      throw new Error('Browser speech download requires a server TTS provider.');
+    }
     try {
       const data = await convertTextToSpeech({ text, language, voice });
       setAudioUrl(data.audioUrl);
@@ -311,16 +371,67 @@ export default function Home() {
     }
   }
 
+  function openLibraryItem(item) {
+    setText(item.text);
+    if (item.language) handleLanguageChange(item.language);
+    setActivePage('studio');
+  }
+
+  async function removeLibraryItem(type, item) {
+    try {
+      if (type === 'history') {
+        if (user && item.id) await removeCloudHistory(user.id, item.id);
+        const nextHistory = history.filter((entry) => (
+          item.id ? entry.id !== item.id : entry.createdAt !== item.createdAt
+        ));
+        setHistory(nextHistory);
+        localStorage.setItem('vox-history', JSON.stringify(nextHistory));
+      } else {
+        const nextFavorites = favorites.filter((entry) => entry !== item.text);
+        if (user) await removeCloudFavorite(user.id, item.text);
+        setFavorites(nextFavorites);
+        localStorage.setItem('vox-favorites', JSON.stringify(nextFavorites));
+      }
+    } catch (removeError) {
+      setError(`Could not remove saved text: ${removeError.message}`);
+    }
+  }
+
+  async function clearLibrary(type) {
+    try {
+      if (type === 'history') {
+        if (user) await clearCloudHistory(user.id);
+        setHistory([]);
+        localStorage.setItem('vox-history', '[]');
+      } else {
+        if (user) await clearCloudFavorites(user.id);
+        setFavorites([]);
+        localStorage.setItem('vox-favorites', '[]');
+      }
+    } catch (clearError) {
+      setError(`Could not clear saved text: ${clearError.message}`);
+    }
+  }
+
   return (
-    <main className="app-shell">
+    <main className="app-shell" data-theme={theme}>
       <header className="topbar">
         <a className="brand" href={import.meta.env.BASE_URL} aria-label="Vox Studio home">
           <span className="brand-mark">
-            <Waves size={21} strokeWidth={2.4} />
+            <img src={`${import.meta.env.BASE_URL}vox-icon.svg`} alt="" />
           </span>
           <span>Vox Studio</span>
         </a>
         <div className="topbar-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={() => setThemeMode(theme === 'dark' ? 'light' : 'dark')}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          >
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
           <div className="status">
             <span /> System ready
           </div>
@@ -358,7 +469,36 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="workspace">
+      <nav className="primary-nav" aria-label="Main navigation">
+        {[
+          { id: 'studio', label: 'Studio', Icon: LayoutDashboard },
+          { id: 'history', label: 'History', Icon: Clock3, count: history.length },
+          { id: 'favorites', label: 'Favorites', Icon: Heart, count: favorites.length },
+          { id: 'settings', label: 'Settings', Icon: SettingsIcon },
+        ].map(({ id, label, Icon, count }) => (
+          <button
+            type="button"
+            className={`nav-item${activePage === id ? ' active' : ''}`}
+            aria-current={activePage === id ? 'page' : undefined}
+            key={id}
+            onClick={() => {
+              setError('');
+              setActivePage(id);
+            }}
+          >
+            <Icon size={16} />
+            <span>{label}</span>
+            {count > 0 && <span className="nav-count">{count}</span>}
+          </button>
+        ))}
+        <span className="nav-context"><AudioLines size={14} /> Your voice workspace</span>
+      </nav>
+
+      {activePage !== 'studio' && error && (
+        <div className="page-error"><ErrorMessage message={error} /></div>
+      )}
+
+      {activePage === 'studio' && <section className="workspace">
         <div className="heading">
           <p className="eyebrow">AI VOICE SYNTHESIS</p>
           <h1>Turn words into <em>speech.</em></h1>
@@ -497,33 +637,46 @@ export default function Home() {
           adminUsage={adminUsage}
           isAdmin={Boolean(user?.app_metadata?.role === 'admin')}
         />
-        {history.length > 0 && (
-          <section className="history-card" aria-label="Recent speech history">
-            <div className="history-title">
-              <History size={15} /> Recent texts{' '}
-              <span>{user ? 'Synced with Supabase' : 'Stored locally on this device'}</span>
-            </div>
-            {history.slice(0, 5).map((item) => (
-              <button type="button" className="history-item" key={item.createdAt} onClick={() => { setText(item.text); setLanguage(item.language); }}>
-                {item.text}
-              </button>
-            ))}
-          </section>
-        )}
-        {favorites.length > 0 && (
-          <section className="history-card" aria-label="Favorite texts">
-            <div className="history-title">
-              ★ Favorites{' '}
-              <span>{user ? 'Synced with Supabase' : 'Stored locally on this device'}</span>
-            </div>
-            {favorites.slice(0, 5).map((item) => (
-              <button type="button" className="history-item" key={item} onClick={() => setText(item)}>
-                {item}
-              </button>
-            ))}
-          </section>
-        )}
-      </section>
+      </section>}
+
+      {activePage === 'history' && (
+        <LibraryPage
+          type="history"
+          items={history}
+          synced={Boolean(user)}
+          onOpen={openLibraryItem}
+          onRemove={(item) => removeLibraryItem('history', item)}
+          onClear={() => clearLibrary('history')}
+        />
+      )}
+      {activePage === 'favorites' && (
+        <LibraryPage
+          type="favorites"
+          items={favorites.map((item) => ({ text: item }))}
+          synced={Boolean(user)}
+          onOpen={openLibraryItem}
+          onRemove={(item) => removeLibraryItem('favorites', item)}
+          onClear={() => clearLibrary('favorites')}
+        />
+      )}
+      {activePage === 'settings' && (
+        <SettingsPage
+          browserMode={browserMode}
+          onBrowserModeChange={setBrowserMode}
+          language={language}
+          languages={availableLanguages}
+          onLanguageChange={handleLanguageChange}
+          dailyUsage={dailyUsage}
+          dailyLimit={DAILY_LIMIT}
+          usage={usage}
+          adminUsage={adminUsage}
+          isAdmin={Boolean(user?.app_metadata?.role === 'admin')}
+          cloudEnabled={Boolean(user)}
+          serverAvailable={hasBackend}
+          themeMode={themeMode}
+          onThemeModeChange={setThemeMode}
+        />
+      )}
 
       {isAuthOpen && (
         <Suspense fallback={null}>

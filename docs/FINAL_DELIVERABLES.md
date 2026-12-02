@@ -1,68 +1,41 @@
-# Vox Studio - Final Project Deliverables
+# Vox Studio - Project Submission
 
-This checklist maps the project submission to the requirements in
-[the project specification](./Web%20-%20Text-to-Speech%20Application.pdf).
+## Submission package
 
-## Submission Checklist
+A `Vox-Studio-Submission.zip` archive alongside this checklist contains the
+source and available submission materials. It excludes environment secrets,
+installed dependencies, build output, temporary files, and generated server
+audio.
 
-- [X] Source code is maintained in this repository.
-- [X] GitHub repository is public: https://github.com/Ahusan20/text-to-speech-app
-- [X] README documents setup, configuration, API endpoints, testing, and deployment.
-- [X] Database schema is provided in `supabase/schema.sql` for optional Supabase auth,
-  history, favorites, and audio storage.
-- [X] API documentation is included in `README.md`.
-- [X] Postman collection is provided in `postman_collection.json`.
-- [X] UI screenshots are included for desktop, mobile, generated audio, and browser-speech modes.
-- [X] Deployment guide is provided in `DEPLOYMENT.md`.
-- [X] Project presentation is provided in `docs/project-presentation.pptx`.
-- [X] Frontend and backend deployments are configured.
-- [X] Ten-generation-per-day usage limits and protected analytics reporting are implemented.
-- [X] Short project demonstration is provided in
-  `docs/project-demonstration.mp4`.
+## Included materials
 
-## Live Deployments
+- Full React client and Express server source, tests, and setup instructions.
+- Root README, deployment guide, Supabase schema, and Postman collection.
+- Original text-to-speech project specification.
+- [`Vox-Studio.pptx`](./Vox-Studio.pptx), the project presentation deck.
+- [`Vox Studio AI Powered Text To Speech presentation.mp4`](./Vox%20Studio%20AI%20Powered%20Text%20To%20Speech%20presentation.mp4),
+  the narrated presentation video.
+- [`project-demonstration.webm`](./project-demonstration.webm), a narrated
+  live-browser walkthrough with four chapters. It covers
+  sample presets, browser speech and playback controls, History, Favorites, and
+  system/light/dark themes. AI enhancement is unavailable in this deployment.
+- UI screenshots: [Studio](./ui-desktop.png), [generated speech](./ui-generated.png), [browser speech settings](./ui-browser-speech.png), and [dark theme](./ui-dark-theme.png).
+- Example environment files with placeholder values.
 
+## Verification
+
+Verified before packaging:
+
+- Frontend tests: 4 passed.
+- Backend tests: 21 passed.
+- Frontend lint: passed.
+- Frontend production build: passed.
+
+## Deployment references
+
+- GitHub repository: https://github.com/Ahusan20/text-to-speech-app
 - GitHub Pages: https://ahusan20.github.io/text-to-speech-app/
 - Vercel frontend: https://text-to-speech-app-pi.vercel.app/
 - Vercel backend API: https://vox-studio-api.vercel.app/
 
-## UI Evidence
-
-- Desktop UI: `docs/ui-desktop.png`
-- Mobile UI: `docs/ui-mobile.png`
-- Generated audio UI: `docs/ui-generated.png`
-- Browser speech UI: `docs/ui-browser-speech.png`
-
-## Presentation
-
-- PowerPoint: `docs/project-presentation.pptx`
-- Presentation generator: `scripts/create-presentation.js`
-- Project demonstration: `docs/project-demonstration.mp4`
-
-## API and Testing Evidence
-
-- Postman collection: `postman_collection.json`
-- Frontend tests: `client/tests`
-- Backend tests: `server/tests`
-- API, voice discovery, validation, TTS, AI, and document parsing behavior is covered
-  by the repository test suites.
-
-## UI/UX & Download Capabilities
-
-- **Direct & On-Demand Audio Downloads:**
-  - Standard mode downloads generated audio files (`.wav` / `.mp3`) directly via programmatic Blobs to prevent browser navigation issues and bypass cross-origin CDN download restrictions.
-  - In browser speech mode, users can click **Download Audio** to generate and download an audio file on-demand.
-  - Dynamic MIME detection names files properly according to the returned audio format.
-- **Enhanced Workspace UX:**
-  - Visual character budget progress bar (transitions smoothly from normal to warning and capped states).
-  - One-click sample prompt pills (Greeting announcement, Security OTP, Customer support).
-  - Speed selection (0.75x, 1x, 1.25x, 1.5x, 2x) available for both server-rendered and browser audio.
-  - Audio format badge (`MP3`, `WAV`, `Browser`) displayed in the player header.
-
-## Final Submission Before Hand-in
-
-1. Run frontend tests and build.
-2. Run backend tests.
-3. Verify the GitHub Pages and Vercel URLs.
-4. Import `postman_collection.json` and set `baseUrl` to the deployed API.
-5. Submit the presentation and project demonstration from `docs/`.
+Before hand-in, confirm the deployed URLs against the submission rubric.

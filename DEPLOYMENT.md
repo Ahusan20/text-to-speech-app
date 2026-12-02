@@ -59,8 +59,9 @@ redeploy the frontend. The backend returns audio as a data URL when Supabase Sto
 is not configured, so audio playback and download do not depend on serverless local
 files. Configure Supabase Storage for durable public audio URLs if desired.
 
-Optionally add `TTS_API_KEY` and `ELEVENLABS_VOICE_ID` if using ElevenLabs; this
-provider may incur charges under its own pricing. Add `GEMINI_API_KEY` only after
+Windows SAPI and keyless Google TTS are the preferred free providers. ElevenLabs is
+optional and is used only if those free providers fail. It may incur charges under
+its own pricing. Add `GEMINI_API_KEY` only after
 confirming its current terms and billing; AI enhancement controls stay disabled
 until this key is configured. Add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and
 `SUPABASE_STORAGE_BUCKET` for durable audio uploads. The legacy service-role JWT is
@@ -69,7 +70,7 @@ new API-key header, this project's Storage endpoint treated that request as
 anonymous and rejected it under RLS, so it only falls back to inline audio.
 Keep all backend credentials exclusively in Vercel's backend environment settings.
 Windows Speech SAPI is only available for local Windows development. The deployed
-backend uses Google TTS unless ElevenLabs is configured.
+backend uses keyless Google TTS and may use ElevenLabs only as an optional fallback.
 
 ## Backend Environment Variables
 
@@ -80,7 +81,18 @@ DAILY_TTS_LIMIT=10
 ADMIN_API_KEY=generate-a-long-random-secret
 ```
 
-Only add optional provider credentials after confirming their pricing and terms.
+Optional provider variables:
+
+```text
+TTS_API_KEY=
+ELEVENLABS_VOICE_ID=
+ELEVENLABS_MODEL_ID=eleven_multilingual_v2
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.8-flash
+```
+
+Windows SAPI and keyless Google TTS require no provider key. Add optional provider
+credentials only after confirming their pricing and terms.
 
 ## Supabase setup (optional)
 
