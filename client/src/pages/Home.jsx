@@ -3,9 +3,11 @@ import {
   AudioLines,
   Clock3,
   Heart,
+  Info,
   LayoutDashboard,
   LogIn,
   LogOut,
+  Mail,
   Moon,
   Settings as SettingsIcon,
   Sparkles,
@@ -14,6 +16,8 @@ import {
   Sun,
 } from 'lucide-react';
 import TextInput from '../components/TextInput.jsx';
+import AboutPage from '../components/AboutPage.jsx';
+import ContactPage from '../components/ContactPage.jsx';
 import LibraryPage from '../components/LibraryPage.jsx';
 import SettingsPage from '../components/SettingsPage.jsx';
 import LanguageSelector from '../components/LanguageSelector.jsx';
@@ -677,6 +681,36 @@ export default function Home() {
           onThemeModeChange={setThemeMode}
         />
       )}
+      {activePage === 'about' && <AboutPage />}
+      {activePage === 'contact' && <ContactPage />}
+
+      <footer className="app-footer">
+        <span>Vox Studio · Text to Speech</span>
+        <nav className="footer-nav" aria-label="About and contact">
+          <button
+            type="button"
+            className="footer-link"
+            aria-current={activePage === 'about' ? 'page' : undefined}
+            onClick={() => {
+              setError('');
+              setActivePage('about');
+            }}
+          >
+            <Info size={14} /> About
+          </button>
+          <button
+            type="button"
+            className="footer-link"
+            aria-current={activePage === 'contact' ? 'page' : undefined}
+            onClick={() => {
+              setError('');
+              setActivePage('contact');
+            }}
+          >
+            <Mail size={14} /> Contact us
+          </button>
+        </nav>
+      </footer>
 
       {isAuthOpen && (
         <Suspense fallback={null}>

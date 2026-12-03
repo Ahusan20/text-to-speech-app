@@ -76,6 +76,48 @@
   font-weight: 650;
 }
 
+.app-footer {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px clamp(24px, 5vw, 72px);
+  border-top: 1px solid #e3e6de;
+  color: #899388;
+  font-size: 11px;
+}
+
+.footer-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  border: 0;
+  color: #617468;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.footer-link:hover,
+.footer-link[aria-current="page"] {
+  color: #1d5a42;
+}
+
+.footer-link:focus-visible,
+.contact-email:focus-visible {
+  outline: 2px solid #4d8259;
+  outline-offset: 3px;
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -156,6 +198,90 @@
   color: #7d877d;
   font-size: 13px;
   line-height: 1.6;
+}
+
+.info-page .page-heading-row {
+  margin-bottom: 22px;
+}
+
+.info-panel,
+.info-feature {
+  border: 1px solid #e0e5dd;
+  border-radius: 12px;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 6px 20px rgba(46, 58, 46, 0.03);
+}
+
+.info-panel h2,
+.info-feature h2 {
+  margin: 0 0 8px;
+  color: #344037;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.info-panel p,
+.info-feature p {
+  margin: 0;
+  color: #7d877d;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.info-panel p + p {
+  margin-top: 12px;
+}
+
+.info-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.info-feature-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 14px;
+  border-radius: 11px;
+  color: #487457;
+  background: #eaf2eb;
+}
+
+.info-feature h2 {
+  font-size: 13px;
+}
+
+.contact-panel {
+  max-width: 520px;
+}
+
+.contact-panel > .info-feature-icon {
+  margin-bottom: 12px;
+}
+
+.contact-email {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 18px;
+  padding: 10px 13px;
+  border: 1px solid #dce8dd;
+  border-radius: 8px;
+  color: #1d5a42;
+  background: #eaf2eb;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.contact-email:hover {
+  border-color: #b7cfba;
+  background: #e2eee3;
 }
 
 .library-count {
@@ -1560,6 +1686,20 @@ audio {
   background: rgba(24, 32, 27, 0.92);
 }
 
+[data-theme="dark"] .app-footer {
+  border-color: #2a342e;
+  color: #91a095;
+}
+
+[data-theme="dark"] .footer-link {
+  color: #a8b7aa;
+}
+
+[data-theme="dark"] .footer-link:hover,
+[data-theme="dark"] .footer-link[aria-current="page"] {
+  color: #b7dfc1;
+}
+
 [data-theme="dark"] .brand,
 [data-theme="dark"] .heading h1,
 [data-theme="dark"] .page-heading-row h1 {
@@ -1614,6 +1754,8 @@ audio {
 [data-theme="dark"] .library-item,
 [data-theme="dark"] .settings-card,
 [data-theme="dark"] .settings-tip,
+[data-theme="dark"] .info-panel,
+[data-theme="dark"] .info-feature,
 [data-theme="dark"] .audio-card,
 [data-theme="dark"] .library-search,
 [data-theme="dark"] .library-empty,
@@ -1739,6 +1881,8 @@ audio {
 [data-theme="dark"] .settings-card-heading h2,
 [data-theme="dark"] .settings-option strong,
 [data-theme="dark"] .settings-tip > strong,
+[data-theme="dark"] .info-panel h2,
+[data-theme="dark"] .info-feature h2,
 [data-theme="dark"] .library-open,
 [data-theme="dark"] .library-remove,
 [data-theme="dark"] .library-clear,
@@ -1761,15 +1905,29 @@ audio {
 
 [data-theme="dark"] .library-empty p,
 [data-theme="dark"] .library-search,
-[data-theme="dark"] .settings-select-label {
+[data-theme="dark"] .settings-select-label,
+[data-theme="dark"] .info-panel p,
+[data-theme="dark"] .info-feature p {
   color: #a0ada2;
 }
 
 [data-theme="dark"] .library-item-icon,
 [data-theme="dark"] .settings-card-heading > span,
-[data-theme="dark"] .settings-tip > span {
+[data-theme="dark"] .settings-tip > span,
+[data-theme="dark"] .info-feature-icon {
   color: #c19ca8;
   background: #382a32;
+}
+
+[data-theme="dark"] .contact-email {
+  border-color: #365341;
+  color: #b7dfc1;
+  background: #22372a;
+}
+
+[data-theme="dark"] .contact-email:hover {
+  border-color: #527d5b;
+  background: #2a4130;
 }
 
 [data-theme="dark"] .library-item-icon.recent {
@@ -2007,12 +2165,23 @@ audio {
     grid-template-columns: 1fr;
   }
 
+  .info-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
   .settings-aside {
     grid-template-columns: 1fr 1fr;
   }
 
   .settings-option {
     flex-wrap: wrap;
+  }
+
+  .app-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
   }
 
   .settings-tag {

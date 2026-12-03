@@ -9,7 +9,8 @@ A full-stack React and Express text-to-speech application.
 - Text validation and API error handling
 - Browser audio playback, seeking, volume, and download
 - Free browser speech mode, local history, and favorites
-- Dedicated Studio, searchable History, Favorites, and Settings views
+- Dedicated Studio, searchable History, Favorites, Settings, About, and Contact views
+- Contact page with a direct email link
 - System-matched theme by default, with persistent light/dark overrides
 - Custom Vox Studio waveform-V brand icon and favicon
 - TXT, DOCX, and PDF import
@@ -299,8 +300,10 @@ text-to-speech/
 ├── client/
 │   ├── src/
 │   │   ├── components/
+│   │   │   ├── AboutPage.jsx
 │   │   │   ├── AudioPlayer.jsx
 │   │   │   ├── AuthModal.jsx
+│   │   │   ├── ContactPage.jsx
 │   │   │   ├── DownloadButton.jsx
 │   │   │   ├── ErrorMessage.jsx
 │   │   │   ├── GenerateButton.jsx
