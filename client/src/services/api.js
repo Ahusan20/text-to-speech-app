@@ -3,6 +3,9 @@
  */
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const CONTACT_API_BASE_URL = (
+  import.meta.env.VITE_CONTACT_API_BASE_URL || API_BASE_URL
+).replace(/\/+$/, '');
 
 function apiUrl(path) {
   return `${API_BASE_URL}${path}`;
@@ -60,6 +63,26 @@ export async function enhanceTextWithAi({ text, mode = 'conversational' }) {
     throw new Error(data.message || 'Failed to enhance text with AI.');
   }
   return data.enhancedText;
+}
+
+export async function sendContactMessage({ name, email, subject, message }) {
+  const response = await fetch(`${CONTACT_API_BASE_URL}/api/contact`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name, email, subject, message }),
+  });
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error('The contact service returned an unexpected response.');
+  }
+  if (!response.ok || !data?.success) {
+    throw new Error(data?.message || 'Your message could not be sent.');
+  }
+  return data;
 }
 
 export function getBrowserVoices() {

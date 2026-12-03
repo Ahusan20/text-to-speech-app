@@ -6,6 +6,14 @@ import { createDailyTtsLimiter } from '../middleware/rateLimiter.js';
 
 const baseUrl = 'http://127.0.0.1:5124';
 let server;
+let contactTestClient = 1;
+
+function contactHeaders(contentType = 'application/json') {
+  return {
+    'Content-Type': contentType,
+    'X-Forwarded-For': `192.0.2.${contactTestClient++}`,
+  };
+}
 
 before(async () => {
   server = spawn(process.execPath, ['server.js'], {
@@ -16,6 +24,8 @@ before(async () => {
       CORS_ORIGIN: '*',
       GEMINI_API_KEY: '',
       GEMINI_MODEL: '',
+      SUPPORT_EMAIL: '',
+      SUPPORT_EMAIL_PASS: '',
     },
     stdio: 'ignore',
   });
@@ -190,4 +200,79 @@ test('POST /api/ai/enhance falls back locally without GEMINI_API_KEY', async () 
   assert.equal(data.success, true);
   assert.equal(typeof data.enhancedText, 'string');
   assert.ok(data.enhancedText.length > 0);
+});
+
+test('POST /api/contact rejects missing required fields', async () => {
+  const response = await fetch(`${baseUrl}/api/contact`, {
+    method: 'POST',
+    headers: contactHeaders(),
+    body: JSON.stringify({ name: 'A User', email: 'user@example.com' }),
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).message, /name, email, subject, and message are required/i);
+});
+
+test('POST /api/contact rejects invalid emails and overlong messages', async () => {
+  const invalidEmail = await fetch(`${baseUrl}/api/contact`, {
+    method: 'POST',
+    headers: contactHeaders(),
+    body: JSON.stringify({
+      name: 'A User',
+      email: 'not-an-email',
+      subject: 'Question',
+      message: 'Hello',
+    }),
+  });
+  assert.equal(invalidEmail.status, 400);
+  assert.match((await invalidEmail.json()).message, /valid email/i);
+
+  const longMessage = await fetch(`${baseUrl}/api/contact`, {
+    method: 'POST',
+    headers: contactHeaders(),
+    body: JSON.stringify({
+      name: 'A User',
+      email: 'user@example.com',
+      subject: 'Question',
+      message: 'x'.repeat(5001),
+    }),
+  });
+  assert.equal(longMessage.status, 400);
+  assert.match((await longMessage.json()).message, /5000 characters/i);
+});
+
+test('POST /api/contact rejects control characters in email headers', async () => {
+  const response = await fetch(`${baseUrl}/api/contact`, {
+    method: 'POST',
+    headers: contactHeaders(),
+    body: JSON.stringify({
+      name: 'A User',
+      email: 'user@example.com',
+      subject: 'Question\r\nBcc: other@example.com',
+      message: 'Hello',
+    }),
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).message, /control characters/i);
+});
+
+test('POST /api/contact requires JSON and configured email delivery', async () => {
+  const wrongContentType = await fetch(`${baseUrl}/api/contact`, {
+    method: 'POST',
+    headers: contactHeaders('text/plain'),
+    body: 'Hello',
+  });
+  assert.equal(wrongContentType.status, 415);
+
+  const unconfigured = await fetch(`${baseUrl}/api/contact`, {
+    method: 'POST',
+    headers: contactHeaders(),
+    body: JSON.stringify({
+      name: 'A User',
+      email: 'user@example.com',
+      subject: 'Question',
+      message: 'Hello',
+    }),
+  });
+  assert.equal(unconfigured.status, 503);
+  assert.match((await unconfigured.json()).message, /temporarily unavailable/i);
 });

@@ -1,14 +1,16 @@
 import { Router } from 'express';
+import { submitContactMessage } from '../controllers/contactController.js';
 import { getHealth, getVoices, createTts } from '../controllers/ttsController.js';
 import { handleAiEnhance } from '../controllers/aiController.js';
-import { validateJsonContentType, validateTtsRequest } from '../middleware/validator.js';
-import { ttsDailyLimiter } from '../middleware/rateLimiter.js';
+import { validateContactRequest, validateJsonContentType, validateTtsRequest } from '../middleware/validator.js';
+import { contactFormLimiter, ttsDailyLimiter } from '../middleware/rateLimiter.js';
 import { getAnalyticsSnapshot } from '../services/analyticsService.js';
 
 const router = Router();
 
 router.get('/health', getHealth);
 router.get('/voices', getVoices);
+router.post('/contact', contactFormLimiter, validateJsonContentType, validateContactRequest, submitContactMessage);
 router.post('/tts', ttsDailyLimiter, validateJsonContentType, validateTtsRequest, createTts);
 router.post('/ai/enhance', validateJsonContentType, handleAiEnhance);
 router.get('/admin/analytics', (req, res) => {

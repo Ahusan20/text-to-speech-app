@@ -11,6 +11,17 @@ export const apiLimiter = rateLimit({
   },
 });
 
+export const contactFormLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many contact messages. Please try again later.',
+  },
+});
+
 export function createDailyTtsLimiter(limit = 10) {
   const usageByClient = new Map();
 

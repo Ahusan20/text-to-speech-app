@@ -73,6 +73,8 @@ ELEVENLABS_VOICE_ID=your_voice_id
 ELEVENLABS_MODEL_ID=eleven_multilingual_v2
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.8-flash
+SUPPORT_EMAIL=shajithahusan8@gmail.com
+SUPPORT_EMAIL_PASS=your_gmail_app_password
 PORT=5000
 CORS_ORIGIN=http://localhost:5173
 DAILY_TTS_LIMIT=10
@@ -103,6 +105,8 @@ history and favorites continue to work without Supabase.
 | `ELEVENLABS_MODEL_ID` | No | ElevenLabs model; defaults to `eleven_multilingual_v2` |
 | `GEMINI_API_KEY` | No | Enables AI text enhancement |
 | `GEMINI_MODEL` | No | Gemini model; defaults to `gemini-3.8-flash` |
+| `SUPPORT_EMAIL` | For contact form | Gmail address used to send and receive contact messages |
+| `SUPPORT_EMAIL_PASS` | For contact form | Gmail App Password; backend only, never expose in frontend |
 | `SUPABASE_URL` | No | Supabase project URL for server-side storage |
 | `SUPABASE_SERVICE_ROLE_KEY` | No | Legacy server-only Supabase service role key |
 | `SUPABASE_SECRET_KEY` | No | New server-only Supabase secret key |
@@ -116,6 +120,8 @@ Never put a backend key or service-role credential in a `VITE_` variable.
 - Set `VITE_API_BASE_URL` to the backend origin when the frontend and API are hosted
   separately. Leave it empty for local development (the Vite proxy is used) or the
   browser-only GitHub Pages demo.
+- Set `VITE_CONTACT_API_BASE_URL` to the backend origin when enabling contact form
+  delivery from a static deployment. GitHub Pages uses the Vox Studio API URL in its workflow.
 - Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the frontend only if
   enabling Supabase sign-in and cloud sync.
 - The GitHub Pages workflow reads these values from the repository's Actions
@@ -285,6 +291,8 @@ Test coverage includes:
 - **CORS error:** set the backend `CORS_ORIGIN` to the exact frontend origin, without
   a trailing slash.
 - **AI controls are disabled:** configure `GEMINI_API_KEY` on the backend.
+- **Contact messages cannot be sent:** configure `SUPPORT_EMAIL` and
+  `SUPPORT_EMAIL_PASS` in the backend environment using a Gmail App Password.
 - **Sign-in or cloud favorites do not work:** configure the public Supabase URL and
   anon key in the frontend and run `supabase/schema.sql`.
 - **Audio storage uploads fail:** add `SUPABASE_URL` and a valid server-side storage

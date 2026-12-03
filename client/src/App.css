@@ -113,7 +113,7 @@
 }
 
 .footer-link:focus-visible,
-.contact-email:focus-visible {
+.contact-address:focus-visible {
   outline: 2px solid #4d8259;
   outline-offset: 3px;
 }
@@ -255,33 +255,131 @@
   font-size: 13px;
 }
 
-.contact-panel {
-  max-width: 520px;
-}
-
-.contact-panel > .info-feature-icon {
-  margin-bottom: 12px;
-}
-
-.contact-email {
-  width: fit-content;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 18px;
-  padding: 10px 13px;
-  border: 1px solid #dce8dd;
-  border-radius: 8px;
-  color: #1d5a42;
-  background: #eaf2eb;
-  font-size: 12px;
+.contact-address {
+  display: inline-block;
+  margin-top: 12px;
+  color: #52795e;
+  font-size: 13px;
   font-weight: 700;
   text-decoration: none;
 }
 
-.contact-email:hover {
-  border-color: #b7cfba;
-  background: #e2eee3;
+.contact-address:hover {
+  text-decoration: underline;
+}
+
+.contact-form {
+  display: grid;
+  gap: 16px;
+  max-width: 680px;
+  padding: 22px;
+  border: 1px solid #e0e5dd;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 6px 20px rgba(46, 58, 46, 0.03);
+}
+
+.contact-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.contact-field {
+  display: grid;
+  gap: 7px;
+  color: #536256;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.contact-field input,
+.contact-field textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #dfe5dc;
+  border-radius: 8px;
+  padding: 11px 12px;
+  color: #26332a;
+  background: #fcfdfb;
+  font-size: 13px;
+  font-weight: 450;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.contact-field textarea {
+  min-height: 150px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.contact-field input:focus,
+.contact-field textarea:focus {
+  border-color: #82a789;
+  box-shadow: 0 0 0 3px rgba(103, 148, 112, 0.14);
+}
+
+.contact-submit {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  border: 1px solid #286043;
+  border-radius: 8px;
+  padding: 0 15px;
+  color: #fff;
+  background: #286043;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.contact-submit:hover:not(:disabled) {
+  border-color: #1d4e35;
+  background: #1d4e35;
+}
+
+.contact-submit:focus-visible {
+  outline: 2px solid #4d8259;
+  outline-offset: 3px;
+}
+
+.contact-submit:disabled {
+  opacity: 0.68;
+  cursor: wait;
+}
+
+.contact-spinner {
+  animation: contact-spin 800ms linear infinite;
+}
+
+@keyframes contact-spin {
+  to { transform: rotate(360deg); }
+}
+
+.contact-notice {
+  margin: 0;
+  border: 1px solid;
+  border-radius: 8px;
+  padding: 11px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.contact-notice.success {
+  border-color: #c6dfca;
+  color: #27623e;
+  background: #edf7ee;
+}
+
+.contact-notice.error {
+  border-color: #ebc7c3;
+  color: #8d342e;
+  background: #fff1ef;
 }
 
 .library-count {
@@ -1919,15 +2017,52 @@ audio {
   background: #382a32;
 }
 
-[data-theme="dark"] .contact-email {
+[data-theme="dark"] .contact-form {
+  border-color: #303c34;
+  background: #1b2420;
+}
+
+[data-theme="dark"] .contact-address {
+  color: #a7cfad;
+}
+
+[data-theme="dark"] .contact-field {
+  color: #b1bdb3;
+}
+
+[data-theme="dark"] .contact-field input,
+[data-theme="dark"] .contact-field textarea {
+  border-color: #39463d;
+  color: #dce5dd;
+  background: #202a24;
+}
+
+[data-theme="dark"] .contact-field input:focus,
+[data-theme="dark"] .contact-field textarea:focus {
+  border-color: #668d70;
+  box-shadow: 0 0 0 3px rgba(103, 148, 112, 0.16);
+}
+
+[data-theme="dark"] .contact-notice.success {
   border-color: #365341;
   color: #b7dfc1;
   background: #22372a;
 }
 
-[data-theme="dark"] .contact-email:hover {
-  border-color: #527d5b;
-  background: #2a4130;
+[data-theme="dark"] .contact-notice.error {
+  border-color: #65413d;
+  color: #f0b2aa;
+  background: #382522;
+}
+
+[data-theme="dark"] .contact-submit {
+  border-color: #3f7552;
+  background: #3f7552;
+}
+
+[data-theme="dark"] .contact-submit:hover:not(:disabled) {
+  border-color: #4a865b;
+  background: #4a865b;
 }
 
 [data-theme="dark"] .library-item-icon.recent {
@@ -2162,6 +2297,10 @@ audio {
   }
 
   .settings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-form-row {
     grid-template-columns: 1fr;
   }
 

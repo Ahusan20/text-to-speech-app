@@ -11,11 +11,21 @@ dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const allowedOrigins = new Set([
+  ...(process.env.CORS_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+  'https://ahusan20.github.io',
+  'https://text-to-speech-app-pi.vercel.app',
+]);
 
 app.disable('x-powered-by');
 
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  origin(origin, callback) {
+    return callback(null, !origin || allowedOrigins.has('*') || allowedOrigins.has(origin));
+  },
   methods: ['GET', 'POST'],
 }));
 
